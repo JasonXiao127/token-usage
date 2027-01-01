@@ -6,7 +6,7 @@ import { buildGroups, groupKeyFor, matchOrBase, type CatalogEntry, type OrBase }
 import { prettyLabName, catalogArchFor } from './lib/labs.ts';
 import { combinedUsage } from './lib/combined.ts';
 import { normalize, normalizeSlug, splitId, stripVersion, PROVIDER_ALIAS } from './lib/aliases.ts';
-import { buildHistoryForRun, buildOcBackfill, writeHistoryFiles, rebuildHistoryIndex, historyDirBytes } from './lib/history.ts';
+import { buildHistoryForRun, buildOcBackfill, writeHistoryFiles, rebuildHistoryIndex, historyDirBytes, historyDatesOnDisk } from './lib/history.ts';
 import type { DataFile, ModelRow, DailyPoint } from '../shared/types.ts';
 
 const OUT = 'public/data/usage.json';
@@ -709,11 +709,12 @@ async function main() {
     models,
     match: historyMatch,
   });
+  const existingHistoryDates = await historyDatesOnDisk();
   const backfill = buildOcBackfill(models, index.dailyTokens, {
     generatedAt: data.generatedAt,
     opencodeAsOf: index.updatedAt,
     openrouterAsOf: latestDay,
-  }, new Set([windowEnd, latestDay]), ocEnd);
+  }, new Set([...existingHistoryDates, windowEnd, latestDay]), ocEnd);
   const todayUtc = new Date().toISOString().slice(0, 10);
   const due = [...historyFiles, ...backfill].filter(({ file }) => file.date < todayUtc);
   if (due.length < historyFiles.length + backfill.length) {
